@@ -363,7 +363,14 @@ const AiAdvisor = ({ managerData, currentGw, selectedAnalysis, bootstrapData, li
                 <div style={{ fontSize: '0.85rem', color: '#aaa' }}>{latestAnalysis.chipReason}</div>
               </div>
             ) : (
-              <div style={{ color: '#888' }}>No chip recommended for this Gameweek.</div>
+              <div>
+                <div style={{ color: '#888' }}>No chip recommended for this Gameweek.</div>
+                {latestAnalysis.chipReason && (
+                  <div style={{ fontSize: '0.82rem', color: '#999', marginTop: '6px', lineHeight: '1.45' }}>
+                    {latestAnalysis.chipReason}
+                  </div>
+                )}
+              </div>
             )}
           </div>
       </div>
