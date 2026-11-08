@@ -24,8 +24,32 @@ const AiAdvisor = ({ managerData, currentGw, selectedAnalysis, bootstrapData, li
   };
 
   const isStarted = isGwStarted();
-  
-  const top11 = [...squad].sort((a, b) => b.expected - a.expected).slice(0, 11);
+
+  const resolvePlayerPos = (p) => {
+    if (p.pos >= 1 && p.pos <= 4) return p.pos;
+    const el = bootstrapData?.elements?.find(e => e.id === p.id || e.web_name === p.name);
+    return el?.element_type || null;
+  };
+
+  const getLegalBest11 = (list) => {
+    if (list.length <= 11) return list;
+    const gks = list.filter(p => resolvePlayerPos(p) === 1).sort((a, b) => (b.expected || 0) - (a.expected || 0));
+    const defs = list.filter(p => resolvePlayerPos(p) === 2).sort((a, b) => (b.expected || 0) - (a.expected || 0));
+    const mids = list.filter(p => resolvePlayerPos(p) === 3).sort((a, b) => (b.expected || 0) - (a.expected || 0));
+    const fwds = list.filter(p => resolvePlayerPos(p) === 4).sort((a, b) => (b.expected || 0) - (a.expected || 0));
+    const formations = [[3,4,3],[3,5,2],[4,4,2],[4,3,3],[4,5,1],[5,2,3],[5,3,2],[5,4,1]];
+    let best = null;
+    let bestSum = -1;
+    for (const [d, m, f] of formations) {
+      if (gks.length < 1 || defs.length < d || mids.length < m || fwds.length < f) continue;
+      const xi = [gks[0], ...defs.slice(0, d), ...mids.slice(0, m), ...fwds.slice(0, f)];
+      const sum = xi.reduce((acc, pl) => acc + (pl.expected || 0), 0);
+      if (sum > bestSum) { bestSum = sum; best = xi; }
+    }
+    return best || [...list].sort((a, b) => (b.expected || 0) - (a.expected || 0)).slice(0, 11);
+  };
+
+  const top11 = getLegalBest11(squad);
   const xiExpected = top11.reduce((sum, p) => sum + (p.expected || 0) * (p.is_captain ? 2 : 1), 0).toFixed(1);
   const totalExpected = squad.reduce((sum, p) => sum + (p.expected || 0), 0).toFixed(1);
 
@@ -45,7 +69,9 @@ const AiAdvisor = ({ managerData, currentGw, selectedAnalysis, bootstrapData, li
     return Number(raw);
   };
 
-  const xiActual = top11.reduce((sum, p) => sum + getPlayerActualPoints(p) * (p.is_captain ? 2 : 1), 0);
+  const actualStarters = squad.filter(p => p.positionOrder && p.positionOrder <= 11);
+  const actual11 = actualStarters.length === 11 ? actualStarters : top11;
+  const xiActual = actual11.reduce((sum, p) => sum + getPlayerActualPoints(p) * (p.is_captain ? 2 : 1), 0);
   const totalActual = squad.reduce((sum, p) => sum + getPlayerActualPoints(p), 0);
 
   const getTeamCode = (teamIdOrName) => {
@@ -238,24 +264,6 @@ const AiAdvisor = ({ managerData, currentGw, selectedAnalysis, bootstrapData, li
         })()}
 
         {(() => {
-          const allTransfers = [];
-          if (latestAnalysis.transferRecommendation && !latestAnalysis.transferRecommendation.startsWith('HOLD')) {
-            allTransfers.push(...latestAnalysis.transferRecommendation.split(' | '));
-          }
-
-          if (gameweekHistory && gameweekHistory.length > 0) {
-            gameweekHistory.forEach(item => {
-              if (item.transferRecommendation && !item.transferRecommendation.startsWith('HOLD')) {
-                item.transferRecommendation.split(' | ').forEach(t => {
-                  const clean = t.trim();
-                  if (clean && !allTransfers.some(existing => existing.trim() === clean)) {
-                    allTransfers.push(clean);
-                  }
-                });
-              }
-            });
-          }
-
           const checkCompleted = (transfer) => {
             if (transfer.includes('IN: ')) {
               const parts = transfer.split('IN: ');
@@ -269,27 +277,61 @@ const AiAdvisor = ({ managerData, currentGw, selectedAnalysis, bootstrapData, li
             return false;
           };
 
+          const allTransfers = [];
+          if (latestAnalysis.transferRecommendation && !latestAnalysis.transferRecommendation.startsWith('HOLD')) {
+            allTransfers.push(...latestAnalysis.transferRecommendation.split(' | ').map(t => t.trim()).filter(Boolean));
+          }
+
+          if (gameweekHistory && gameweekHistory.length > 0) {
+            gameweekHistory.forEach(item => {
+              if (item.transferRecommendation && !item.transferRecommendation.startsWith('HOLD')) {
+                item.transferRecommendation.split(' | ').forEach(t => {
+                  const clean = t.trim();
+                  if (clean && checkCompleted(clean) && !allTransfers.some(existing => existing.trim() === clean)) {
+                    allTransfers.push(clean);
+                  }
+                });
+              }
+            });
+          }
+
           const isSquadVerified = allTransfers.length > 0 && allTransfers.some(t => checkCompleted(t));
+          const mta = latestAnalysis.chipForecast?.multiTransferAnalysis;
 
           return (
             <div style={{ marginBottom: '25px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '6px' }}>
                 <h3 style={{ color: '#d4af37', margin: 0, fontSize: '0.9rem', textTransform: 'uppercase' }}>Suggested Transfers</h3>
-                {isSquadVerified && (
-                  <span style={{ 
-                    color: '#00ff87', 
-                    fontSize: '0.75rem', 
-                    padding: '2px 6px', 
-                    background: 'rgba(0, 255, 135, 0.1)', 
-                    borderRadius: '4px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    fontWeight: 'bold'
-                  }}>
-                    ✓ Squad Verified
-                  </span>
-                )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {mta && mta.transferCount > 0 && (
+                    <span style={{
+                      color: mta.hitCost > 0 ? '#fbbf24' : '#38bdf8',
+                      fontSize: '0.72rem',
+                      padding: '2px 7px',
+                      background: mta.hitCost > 0 ? 'rgba(251, 191, 36, 0.12)' : 'rgba(56, 189, 248, 0.12)',
+                      border: `1px solid ${mta.hitCost > 0 ? 'rgba(251, 191, 36, 0.3)' : 'rgba(56, 189, 248, 0.3)'}`,
+                      borderRadius: '4px',
+                      fontWeight: 'bold'
+                    }}>
+                      {mta.transferCount} Transfer{mta.transferCount > 1 ? 's' : ''} ({mta.hitCost > 0 ? `-${mta.hitCost}pt Hit` : '0 Hit'})
+                    </span>
+                  )}
+                  {isSquadVerified && (
+                    <span style={{ 
+                      color: '#00ff87', 
+                      fontSize: '0.75rem', 
+                      padding: '2px 6px', 
+                      background: 'rgba(0, 255, 135, 0.1)', 
+                      borderRadius: '4px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      fontWeight: 'bold'
+                    }}>
+                      ✓ Squad Verified
+                    </span>
+                  )}
+                </div>
               </div>
               <div style={{ color: '#e0e0e0', fontSize: '0.95rem', margin: 0, lineHeight: '1.6' }}>
                 {allTransfers.length === 0 ? (
@@ -316,6 +358,26 @@ const AiAdvisor = ({ managerData, currentGw, selectedAnalysis, bootstrapData, li
                   })
                 )}
               </div>
+              {mta && mta.transferCount > 0 && (
+                <div style={{
+                  marginTop: '10px',
+                  padding: '8px 10px',
+                  background: '#111',
+                  border: '1px solid #222',
+                  borderRadius: '6px',
+                  fontSize: '0.76rem',
+                  color: '#aaa',
+                  lineHeight: '1.45'
+                }}>
+                  <strong style={{ color: '#d4af37' }}>Tradeoff EV:</strong>{' '}
+                  GW{latestAnalysis.gameweek} XI: <span style={{ color: mta.gw1XiGain >= 0 ? '#00ff87' : '#ff7070' }}>{mta.gw1XiGain >= 0 ? '+' : ''}{mta.gw1XiGain} xP</span>
+                  {mta.hitCost > 0 ? ` (${mta.netGw1XiGain >= 0 ? '+' : ''}${mta.netGw1XiGain} net)` : ''}
+                  {' | '}5-GW Realized: <span style={{ color: mta.realized5GwXpGain >= 0 ? '#00ff87' : '#ff7070' }}>{mta.realized5GwXpGain >= 0 ? '+' : ''}{mta.realized5GwXpGain} xP</span>
+                  {mta.hitCost > 0 ? ` (${mta.netRealized5GwXpGain >= 0 ? '+' : ''}${mta.netRealized5GwXpGain} net after -${mta.hitCost}pt hit)` : ''}
+                  {' | '}5-GW Net EV: <span style={{ color: mta.netSquadEvGain >= 0 ? '#38bdf8' : '#ff7070' }}>{mta.netSquadEvGain >= 0 ? '+' : ''}{mta.netSquadEvGain}</span>
+                  {' | '}Post-ITB: <span style={{ color: '#e0e0e0' }}>£{Number(mta.postTransferBank).toFixed(1)}m</span>
+                </div>
+              )}
             </div>
           );
         })()}
