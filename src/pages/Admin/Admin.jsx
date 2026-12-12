@@ -10,6 +10,7 @@ import DeleteTaskModal from '../../components/Modals/DeleteTaskModal';
 import ArchivedTasksModal from '../../components/Modals/ArchivedTasksModal';
 import UserAccessModal from '../../components/Modals/UserAccessModal';
 import ProjectPriorityModal from '../../components/Modals/ProjectPriorityModal';
+import BooksAdminModal from '../../components/Modals/BooksAdminModal';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -29,6 +30,7 @@ const Admin = () => {
     const [isArchivedPopupOpen, setIsArchivedPopupOpen] = useState(false);
     const [isUserAccessPopupOpen, setIsUserAccessPopupOpen] = useState(false);
     const [isPriorityPopupOpen, setIsPriorityPopupOpen] = useState(false);
+    const [isBooksPopupOpen, setIsBooksPopupOpen] = useState(false);
 
     // Fetchers
     const fetchProjects = async () => {
@@ -129,6 +131,9 @@ const Admin = () => {
                             <button className="create-task-btn" onClick={() => setIsRecipePopupOpen(true)}>
                                 <span>+ Add Recipe</span>
                             </button>
+                            <button className="create-task-btn" onClick={() => setIsBooksPopupOpen(true)} style={{ borderColor: '#fdcb6e', color: '#ffeaa7' }}>
+                                <span>📚 Manage Books</span>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -143,6 +148,7 @@ const Admin = () => {
                 <ArchivedTasksModal isOpen={isArchivedPopupOpen} onClose={() => setIsArchivedPopupOpen(false)} />
                 <UserAccessModal isOpen={isUserAccessPopupOpen} onClose={() => setIsUserAccessPopupOpen(false)} />
                 <ProjectPriorityModal isOpen={isPriorityPopupOpen} onClose={() => setIsPriorityPopupOpen(false)} onSuccess={fetchProjects} />
+                <BooksAdminModal isOpen={isBooksPopupOpen} onClose={() => setIsBooksPopupOpen(false)} />
 
             </div>
         </div>

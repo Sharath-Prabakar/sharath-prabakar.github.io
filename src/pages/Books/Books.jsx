@@ -112,7 +112,6 @@ const Books = () => {
     const [currentlyReading, setCurrentlyReading] = useState([]);
     const [readBooks, setReadBooks] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
     const [lastUpdated, setLastUpdated] = useState(null);
     const [loadingMessage, setLoadingMessage] = useState("");
 
@@ -143,9 +142,7 @@ const Books = () => {
         });
     };
 
-    const fetchBooks = (isManualSync = false) => {
-        setRefreshing(true);
-
+    const fetchBooks = () => {
         const messages = [
             "Loading my bookshelf...",
             "Fetching latest library data...",
@@ -160,14 +157,21 @@ const Books = () => {
             setLoadingMessage(messages[msgIndex]);
         }, 3000);
 
-        const currentEndpoint = isManualSync ? "/api/books/currently-reading-latest" : "/api/books/currently-reading";
-        const readEndpoint = isManualSync ? "/api/books/read-latest" : "/api/books/read";
+        const currentEndpoint = "/api/books/currently-reading";
+        const readEndpoint = "/api/books/read";
+
+        // Fetch a shelf; a failed request or non-array body becomes an empty shelf
+        const fetchShelf = (endpoint) =>
+            fetch(`${API_BASE_URL}${endpoint}`)
+                .then(res => (res.ok ? res.json() : []))
+                .then(data => (Array.isArray(data) ? data : []))
+                .catch(err => {
+                    console.error(`Fetch error for ${endpoint}:`, err);
+                    return [];
+                });
 
         // Fetch both shelves
-        Promise.all([
-            fetch(`${API_BASE_URL}${currentEndpoint}`).then(res => res.json()),
-            fetch(`${API_BASE_URL}${readEndpoint}`).then(res => res.json())
-        ])
+        Promise.all([fetchShelf(currentEndpoint), fetchShelf(readEndpoint)])
             .then(([currentData, readData]) => {
                 setCurrentlyReading(currentData);
                 setReadBooks(readData);
@@ -181,18 +185,16 @@ const Books = () => {
 
                 clearInterval(interval);
                 setLoading(false);
-                setRefreshing(false);
             })
             .catch((err) => {
                 console.error("Fetch error:", err);
                 clearInterval(interval);
                 setLoading(false);
-                setRefreshing(false);
             });
     };
 
     useEffect(() => {
-        fetchBooks(false); // Initial load from DB
+        fetchBooks(); // Load shelves from DB (filled by the Admin CSV import)
     }, []);
 
     return (
@@ -232,19 +234,9 @@ const Books = () => {
                         <div style={styles.actionGroup}>
                             {lastUpdated && (
                                 <span style={styles.timestamp}>
-                                    Last synced: {formatDate(lastUpdated)}
+                                    Last updated: {formatDate(lastUpdated)}
                                 </span>
                             )}
-                            <button
-                                onClick={() => fetchBooks(true)}
-                                disabled={refreshing}
-                                style={{
-                                    ...styles.refreshButton,
-                                    opacity: refreshing ? 0.5 : 1
-                                }}
-                            >
-                                {refreshing ? "SYNCING..." : "REFRESH NOW"}
-                            </button>
                         </div>
                     </div>
                     <div style={styles.readingGrid}>
@@ -443,17 +435,6 @@ const styles = {
         color: '#666', // Very subtle so it doesn't compete with the button
         letterSpacing: '1px',
         textTransform: 'uppercase'
-    },
-    refreshButton: {
-        backgroundColor: 'transparent',
-        border: '1px solid #d4af37',
-        color: '#d4af37',
-        fontSize: '0.65rem',
-        padding: '4px 10px',
-        borderRadius: '2px',
-        letterSpacing: '1px',
-        transition: 'all 0.3s ease',
-        cursor: 'pointer'
     },
     //Loading popup
     overlay: {
