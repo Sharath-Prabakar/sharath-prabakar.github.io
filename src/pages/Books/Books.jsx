@@ -198,7 +198,8 @@ const Books = () => {
         Promise.all([fetchShelf(currentEndpoint), fetchShelf(readEndpoint)])
             .then(([currentData, readData]) => {
                 setCurrentlyReading(currentData);
-                setReadBooks(readData);
+                // Newest first; ISO dates (yyyy-mm-dd) sort correctly as strings
+                setReadBooks([...readData].sort((a, b) => (b.dateRead || '').localeCompare(a.dateRead || '')));
 
                 // Get the timestamp from the first book (most recent)
                 if (currentData.length > 0) {
