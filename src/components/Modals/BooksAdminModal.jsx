@@ -183,7 +183,7 @@ const BooksAdminModal = ({ isOpen, onClose }) => {
                     </div>
                     <div className="form-group">
                         <label>Cover image URL</label>
-                        <input type="url" value={form.imageUrl} onChange={update('imageUrl')} />
+                        <input type="url" value={form.imageUrl} onChange={update('imageUrl')} placeholder="Leave blank to find one automatically" />
                     </div>
                     {form.shelf === 'read' && (
                         <div className="form-group">

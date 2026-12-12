@@ -107,6 +107,20 @@ const BookCard = ({ book, isMobile }) => {
     );
 };
 
+// Cover image with a plain placeholder when there is no URL or the image fails to load
+const MiniCover = ({ src, title }) => {
+    const [failed, setFailed] = useState(false);
+    if (!src || failed) {
+        return (
+            <div style={styles.coverPlaceholder} aria-label={title}>
+                <span style={styles.coverPlaceholderIcon}>📖</span>
+                <span style={styles.coverPlaceholderTitle}>{title}</span>
+            </div>
+        );
+    }
+    return <img src={src} alt={title} style={styles.miniCover} loading="lazy" onError={() => setFailed(true)} />;
+};
+
 const Books = () => {
     const isMobile = useWindowSize();
     const [currentlyReading, setCurrentlyReading] = useState([]);
@@ -243,7 +257,7 @@ const Books = () => {
                         {currentlyReading.map((book, i) => (
                             <a key={i} href={book.link} target="_blank" rel="noreferrer" className="currReadCards" style={styles.miniCard}>
                                 <div style={styles.miniCoverHolder}>
-                                    <img src={book.imageUrl} alt={book.title} style={styles.miniCover} />
+                                    <MiniCover src={book.imageUrl} title={book.title} />
                                 </div>
                                 <div style={styles.miniMeta}>
                                     <div style={styles.miniTitle}>{book.title}</div>
@@ -264,7 +278,7 @@ const Books = () => {
                         {readBooks.map((book, i) => (
                             <a key={i} href={book.link} target="_blank" rel="noreferrer" className="currReadCards" style={styles.miniCard}>
                                 <div style={styles.miniCoverHolder}>
-                                    <img src={book.imageUrl} alt={book.title} style={styles.miniCover} />
+                                    <MiniCover src={book.imageUrl} title={book.title} />
                                 </div>
                                 <div style={styles.miniMeta}>
                                     <div style={styles.miniTitle}>{book.title}</div>
@@ -408,6 +422,16 @@ const styles = {
     miniCard: { textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column' },
     miniCoverHolder: { aspectRatio: '2/3', backgroundColor: '#111', borderRadius: '4px', overflow: 'hidden', boxShadow: '0 10px 20px rgba(0,0,0,0.3)' },
     miniCover: { width: '100%', height: '100%', objectFit: 'cover' },
+    coverPlaceholder: {
+        width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center',
+        justifyContent: 'center', gap: '8px', padding: '10px', boxSizing: 'border-box',
+        background: 'linear-gradient(160deg, #1c1c1c 0%, #0d0d0d 100%)', border: '1px solid rgba(212,175,55,0.25)'
+    },
+    coverPlaceholderIcon: { fontSize: '1.6rem', opacity: 0.6 },
+    coverPlaceholderTitle: {
+        fontSize: '0.7rem', color: '#d4af37', textAlign: 'center', lineHeight: 1.3, overflow: 'hidden',
+        display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical'
+    },
     miniMeta: { marginTop: '10px', textAlign: 'center' },
     miniTitle: { fontSize: '0.85rem', color: '#fff', fontWeight: '600', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
     miniAuthor: { fontSize: '0.7rem', color: '#666', marginTop: '2px' },
