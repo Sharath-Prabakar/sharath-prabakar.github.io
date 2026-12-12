@@ -1,0 +1,44 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run build)",
+      "PowerShell(npm run build)",
+      "Bash(npm run lint)",
+      "PowerShell(npm run lint)"
+    ],
+    "ask": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git reset *)",
+      "Bash(git stash *)",
+      "Bash(git checkout *)",
+      "Bash(git switch *)",
+      "Bash(git rebase *)",
+      "Bash(git merge *)",
+      "Bash(git clean *)",
+      "Bash(git rm *)",
+      "PowerShell(git commit *)",
+      "PowerShell(git push *)",
+      "PowerShell(git reset *)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/*.env)",
+      "Read(**/fpl_cookie.txt)",
+      "Read(**/fpl_token.txt)",
+      "Read(**/serviceAccountKey.json)",
+      "Read(**/local.properties)",
+      "Bash(firebase deploy *)",
+      "Bash(npx firebase deploy *)",
+      "Bash(npm run deploy *)",
+      "Bash(npx gh-pages *)",
+      "Bash(gh-pages *)",
+      "Bash(gcloud *)",
+      "Bash(node scripts/fpl_auth_service.js *)",
+      "PowerShell(firebase deploy *)",
+      "PowerShell(npm run deploy *)",
+      "PowerShell(gcloud *)"
+    ]
+  }
+}
