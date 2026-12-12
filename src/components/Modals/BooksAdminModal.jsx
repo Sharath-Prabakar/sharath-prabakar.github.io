@@ -79,6 +79,12 @@ const BooksAdminModal = ({ isOpen, onClose }) => {
         });
     };
 
+    const handleRefreshCovers = () =>
+        run(async () => {
+            const result = await request('covers/refresh', { method: 'POST' });
+            setSuccess(`Checked ${result.checked} books without a cover, found ${result.found}.`);
+        });
+
     const saveBook = (shelf, book) =>
         request(shelf, {
             method: 'POST',
@@ -195,6 +201,16 @@ const BooksAdminModal = ({ isOpen, onClose }) => {
                         {busy ? 'Working...' : 'Add Book'}
                     </button>
                 </form>
+
+                <div style={{ marginTop: '24px' }}>
+                    <h3>Covers</h3>
+                    <p style={{ opacity: 0.7, fontSize: '0.85rem' }}>
+                        Looks up covers again for books that have none (Open Library, then Google Books if configured).
+                    </p>
+                    <button type="button" className="submit-btn" disabled={busy} onClick={handleRefreshCovers}>
+                        {busy ? 'Working...' : 'Find Missing Covers'}
+                    </button>
+                </div>
 
                 <div style={{ marginTop: '24px' }}>
                     <h3>Currently Reading ({currentlyReading.length})</h3>

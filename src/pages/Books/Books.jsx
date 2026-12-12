@@ -118,7 +118,17 @@ const MiniCover = ({ src, title }) => {
             </div>
         );
     }
-    return <img src={src} alt={title} style={styles.miniCover} loading="lazy" onError={() => setFailed(true)} />;
+    return (
+        <img
+            src={src}
+            alt={title}
+            style={styles.miniCover}
+            loading="lazy"
+            onError={() => setFailed(true)}
+            // Open Library answers unknown ISBNs with a 1x1 blank GIF instead of an error
+            onLoad={(e) => { if (e.currentTarget.naturalWidth <= 1) setFailed(true); }}
+        />
+    );
 };
 
 const Books = () => {
