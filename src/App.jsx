@@ -20,6 +20,7 @@ import EscapeTheDesert from './pages/EscapeTheDesert/EscapeTheDesert';
 import FPLManager from './pages/FPLManager/FPLManager';
 import HabitStacker from './pages/HabitStacker/HabitStacker';
 import StockMatrix from './pages/StockMatrix/StockMatrix';
+import Lanternfall from './pages/Lanternfall/Lanternfall';
 
 const ScrollToTop = () => {
     const { pathname } = useLocation();
@@ -54,6 +55,7 @@ const App = () => {
                 <Route path="/fpl-manager" element={<FPLManager />} />
                 <Route path="/habit-stacker" element={<HabitStacker />} />
                 <Route path="/stock-matrix" element={<StockMatrix />} />
+                <Route path="/lanternfall" element={<Lanternfall />} />
             </Routes>
         </Router>
     );

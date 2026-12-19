@@ -10,9 +10,18 @@ import entertainmentLogo from '../../assets/literature_logo.jpg';
 import habitStackerLogo from '../../assets/habit_stacker_logo.jpg';
 import stockMatrixLogo from '../../assets/stock_matrix_logo.png';
 import dinoWarLogo from '../../assets/dino_war_logo.svg';
+import lanternfallLogo from '../../assets/lanternfall_logo.svg';
 
 const MiniProjects = () => {
     const projects = [
+        {
+            id: 'lanternfall',
+            title: 'Lanternfall – team arena game',
+            description: 'An original 4v4 arena platformer: owls and mice race to fill their burrow, down the rival owl, or ride the lantern cart. Play with bots, on one keyboard and gamepads, or online with friends through a WebSocket relay.',
+            icon: lanternfallLogo,
+            path: '/lanternfall',
+            tags: ['JavaScript', 'Spring Boot', 'WebSocket']
+        },
         {
             id: 'dino-war',
             title: 'Dino War (1997) – browser port',

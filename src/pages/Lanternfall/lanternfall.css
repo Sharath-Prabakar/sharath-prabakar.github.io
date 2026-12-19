@@ -1,0 +1,12 @@
+.lanternfall-page {
+    background: #0b1420;
+    min-height: 100vh;
+}
+
+.lanternfall-frame {
+    display: block;
+    width: 100%;
+    height: calc(100vh - 64px);
+    min-height: 560px;
+    border: 0;
+}

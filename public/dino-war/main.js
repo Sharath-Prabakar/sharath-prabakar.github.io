@@ -60,7 +60,82 @@
     } catch { /* storage blocked: play with the original tables */ }
   }
   function saveFile(name, bytes) {
+    if (BOARD) { submitNewEntries(name, bytes); return; }
     try { localStorage.setItem(SAVE + name, encode(bytes)); } catch { /* not saved */ }
+  }
+
+  // ---------------------------------------------------------------- global leaderboard
+  // Only in the online build (tools/pack_assets.py --online DIR --leaderboard URL): the in-game
+  // HI-SCORE / HI-STAGE screens show the shared top 10s instead of this browser's own tables.
+  const BOARD = DINO_ASSETS.leaderboard || null;
+  const TABLES = { 'HISCORE.DAT': 'score', 'HISTAGE.DAT': 'stage' };
+  // Name letters are stored as indexes: 2 '.', 3 '-', 4-13 digits, 14-39 A-Z; 0 ends the name.
+  const LETTERS = '\0\0.-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const known = {};                     // table name -> latest global table
+  // Every row the game has been shown or has sent. A row not in here is a new run from this player
+  // (a run that made both tables is saved twice but sent once).
+  const seen = new Set();
+
+  function readTable(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), rows = [];
+    for (let at = 0; at + 16 <= bytes.length; at += 16) {
+      let name = '';
+      for (let i = 0; i < 8 && bytes[at + i]; i++) name += LETTERS[bytes[at + i]] || '?';
+      rows.push({ name, score: view.getUint32(at + 8, true), stage: view.getUint32(at + 12, true) });
+    }
+    return rows;
+  }
+  function writeTable(rows) {
+    const bytes = new Uint8Array(160), view = new DataView(bytes.buffer);
+    rows.slice(0, 10).forEach((row, r) => {
+      [...String(row.name).slice(0, 7)].forEach((c, i) => { bytes[r * 16 + i] = Math.max(0, LETTERS.indexOf(c)); });
+      view.setUint32(r * 16 + 8, row.score >>> 0, true);
+      view.setUint32(r * 16 + 12, row.stage >>> 0, true);
+    });
+    return bytes;
+  }
+  const rowKey = row => `${row.name}|${row.score}|${row.stage}`;
+
+  function useBoard(board) {
+    for (const [file, list] of Object.entries(TABLES)) {
+      if (!Array.isArray(board[list])) continue;
+      known[file] = writeTable(board[list]);
+      board[list].forEach(row => seen.add(rowKey(row)));
+      if (game) game.files.set(file, known[file]);
+    }
+  }
+  async function callBoard(path, body) {
+    const res = await fetch(BOARD + path, body ? {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    } : {});
+    if (!res.ok) throw new Error(`leaderboard ${path}: HTTP ${res.status}`);
+    useBoard(await res.json());
+  }
+  // Runs that could not be sent (offline, server down) wait in this browser for the next visit.
+  const pending = () => { try { return JSON.parse(localStorage.getItem(SAVE + 'pending')) || []; } catch { return []; } };
+  function setPending(rows) { try { localStorage.setItem(SAVE + 'pending', JSON.stringify(rows)); } catch { /* lost */ } }
+
+  async function send(row) {
+    try {
+      await callBoard('/scores', row);
+      setPending(pending().filter(p => rowKey(p) !== rowKey(row)));
+    } catch (e) {
+      console.warn(e.message);
+      if (!pending().some(p => rowKey(p) === rowKey(row))) setPending([...pending(), row]);
+    }
+  }
+  function submitNewEntries(file, bytes) {
+    for (const row of readTable(bytes)) {
+      if (!row.name || seen.has(rowKey(row))) continue;
+      seen.add(rowKey(row));
+      send(row);
+    }
+  }
+  if (BOARD) {
+    (async () => {
+      for (const row of pending()) await send(row);
+      try { await callBoard('/leaderboard'); } catch (e) { console.warn(e.message); }
+    })();
   }
 
   // ---------------------------------------------------------------- game life cycle
@@ -91,14 +166,22 @@
     $('start').blur();
     const files = {};
     for (const [name, data] of Object.entries(DINO_ASSETS.files)) files[name] = decode(data);
-    loadSaved(files);
+    if (BOARD) {
+      for (const file of Object.keys(TABLES)) {
+        if (known[file]) files[file] = known[file];
+        readTable(files[file]).forEach(row => seen.add(rowKey(row)));
+      }
+    } else {
+      loadSaved(files);
+    }
     game = new DinoWar(createGame, decode(DINO_ASSETS.image), {
       files, present, playSound, stopSound, saveFile, joystick,
       now: () => clock,
       exited: () => {
         game = null;
         ctx.fillRect(0, 0, 640, 480);
-        showOverlay('Thanks for playing', 'Your high scores are saved in this browser.', 'Play again');
+        showOverlay('Thanks for playing', BOARD ? 'High scores go to the global leaderboard.'
+          : 'Your high scores are saved in this browser.', 'Play again');
       },
     });
   }
