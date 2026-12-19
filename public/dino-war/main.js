@@ -96,13 +96,24 @@
   }
   const rowKey = row => `${row.name}|${row.score}|${row.stage}`;
 
+  // The game only takes new tables at the title menu. After a game over it reads HI-STAGE, then
+  // HI-SCORE, and inserts the run into each: swapping in the server's tables in between (which
+  // already hold the run) would make it insert the run twice.
+  const MENU_STATE = 3, STATE = 0x41d6a0;
+  let fresh = false;                    // known[] holds tables the game hasn't been given yet
   function useBoard(board) {
     for (const [file, list] of Object.entries(TABLES)) {
       if (!Array.isArray(board[list])) continue;
       known[file] = writeTable(board[list]);
       board[list].forEach(row => seen.add(rowKey(row)));
-      if (game) game.files.set(file, known[file]);
+      fresh = true;
     }
+    handOverBoard();
+  }
+  function handOverBoard() {
+    if (!fresh || !game || game.cpu.r32(STATE) !== MENU_STATE) return;
+    for (const file of Object.keys(TABLES)) if (known[file]) game.files.set(file, known[file]);
+    fresh = false;
   }
   async function callBoard(path, body) {
     const res = await fetch(BOARD + path, body ? {
@@ -169,6 +180,7 @@
     if (BOARD) {
       for (const file of Object.keys(TABLES)) {
         if (known[file]) files[file] = known[file];
+        fresh = false;
         readTable(files[file]).forEach(row => seen.add(rowKey(row)));
       }
     } else {
@@ -194,6 +206,7 @@
     if (!game) return;
     try {
       game.tick();
+      if (BOARD) handOverBoard();
     } catch (e) {
       console.error(e);
       game = null;
