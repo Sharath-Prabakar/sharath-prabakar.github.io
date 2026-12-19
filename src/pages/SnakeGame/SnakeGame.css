@@ -237,3 +237,123 @@
     from { opacity: 0; transform: translateY(-30px); }
     to { opacity: 1; transform: translateY(0); }
 }
+
+/* Two-player mode: player 1 is blue, player 2 is green */
+.grid-cell.snake.p2 {
+    background: #3ddc84;
+}
+
+.grid-cell.head.p2 {
+    background: #d8ffe8;
+    box-shadow: 0 0 10px #3ddc84;
+}
+
+.grid-cell.snake.crashed {
+    opacity: 0.45;
+}
+
+.stat-item.p1 .value,
+.wasd-hint strong.p1,
+.game-over-text.p1 {
+    color: #4da3ff;
+}
+
+.stat-item.p2 .value,
+.wasd-hint strong.p2,
+.game-over-text.p2 {
+    color: #3ddc84;
+}
+
+.game-over-text.draw {
+    color: #d4af37;
+}
+
+.wasd-hint {
+    text-align: center;
+    line-height: 2;
+}
+
+.btn-game.secondary {
+    background: transparent;
+    color: #aaa;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.btn-game.secondary:hover {
+    color: #fff;
+    border-color: #fff;
+}
+
+.game-rule {
+    margin: 0;
+    font-size: 0.75rem;
+    color: #888;
+    text-align: center;
+}
+
+.control-pads {
+    display: flex;
+    justify-content: center;
+}
+
+.control-pads.two-player {
+    width: 100%;
+    justify-content: space-between;
+}
+
+.control-pads.two-player .row {
+    gap: 24px;
+}
+
+.control-pads.two-player .p1 .ctrl-btn {
+    border-color: rgba(77, 163, 255, 0.4);
+}
+
+.control-pads.two-player .p2 .ctrl-btn {
+    border-color: rgba(61, 220, 132, 0.4);
+}
+
+.mobile-controls.p2 .ctrl-btn:active {
+    background: #3ddc84;
+}
+
+.ctrl-btn {
+    touch-action: manipulation;
+    user-select: none;
+}
+
+@media (max-width: 480px) {
+    .snake-game-card {
+        padding: 25px 15px;
+    }
+}
+
+/* Other pages also style .grid-cell and .stat-item, and all page CSS is loaded together.
+   Without this reset, cells fade between ticks and leave a ghost trail. */
+.snake-page-container .grid-cell {
+    transition: none;
+    cursor: default;
+}
+
+.snake-page-container .grid-cell:not(.food):hover {
+    transform: none;
+}
+
+.snake-page-container .grid-cell:not(.snake):not(.food):hover {
+    box-shadow: none;
+}
+
+.snake-page-container .stat-item {
+    white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+    .snake-page-container .game-stats {
+        gap: 8px;
+        padding: 8px;
+    }
+
+    .snake-page-container .stat-item {
+        padding: 6px 12px;
+    }
+}

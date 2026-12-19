@@ -8,9 +8,29 @@ import recipeLogo from '../../assets/recipe_logo.png';
 import pallanguzhiLogo from '../../assets/pallanguzhi_logo.jpg';
 import entertainmentLogo from '../../assets/literature_logo.jpg';
 import habitStackerLogo from '../../assets/habit_stacker_logo.jpg';
+import stockMatrixLogo from '../../assets/stock_matrix_logo.png';
+import dinoWarLogo from '../../assets/dino_war_logo.svg';
 
 const MiniProjects = () => {
     const projects = [
+        {
+            id: 'dino-war',
+            title: 'Dino War (1997) – browser port',
+            description: 'A 1997 Windows game brought back to life: the original x86 code statically recompiled to JavaScript, with DirectDraw, DirectSound and DirectInput reimplemented for the browser.',
+            icon: dinoWarLogo,
+            // A static page in public/, outside the React app: open it as a plain link, not a route
+            path: '/dino-war/index.html',
+            external: true,
+            tags: ['JavaScript', 'Retro Port']
+        },
+        {
+            id: 'stock-matrix',
+            title: 'Stock High / Low Matrix',
+            description: 'A month-at-a-glance grid of daily highs and lows for any watchlist, pulling live prices from the Twelve Data API, with weekends and market holidays greyed out.',
+            icon: stockMatrixLogo,
+            path: '/stock-matrix',
+            tags: ['React', 'Live API']
+        },
         {
             id: 'habit-stacker',
             title: 'Habit Stacker',
@@ -46,7 +66,7 @@ const MiniProjects = () => {
         {
             id: 'snake',
             title: 'Classic Snake Game',
-            description: 'A nostalgic retro snake game built with React. Navigate the grid, eat the apples, and beat your high score without hitting the walls!',
+            description: 'A nostalgic retro snake game built with React. Beat your high score solo, or battle a friend in two-player mode on the same keyboard!',
             icon: snakeLogo,
             path: '/snake',
             tags: ['React']
@@ -86,6 +106,7 @@ const MiniProjects = () => {
                             description={project.description}
                             tag={project.tags.join(' / ')}
                             link={project.path}
+                            external={project.external}
                             iconColor="#d4af37"
                         />
                     ))}
@@ -95,7 +116,7 @@ const MiniProjects = () => {
     );
 };
 
-const ProjectCard = ({ title, icon, description, tag, iconColor, link }) => {
+const ProjectCard = ({ title, icon, description, tag, iconColor, link, external = false }) => {
     const [isHovered, setIsHovered] = React.useState(false);
 
     const cardStyle = {
@@ -141,7 +162,7 @@ const ProjectCard = ({ title, icon, description, tag, iconColor, link }) => {
         opacity: isHovered ? 1 : 0.6
     };
 
-    const isExternal = link.startsWith('http');
+    const isExternal = external || link.startsWith('http');
     const CardContent = (
         <>
             <div style={headerStyle}>

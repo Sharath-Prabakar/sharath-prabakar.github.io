@@ -1,107 +1,97 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useEffect, useReducer } from 'react';
+import { createGame, DIRECTIONS, gameReducer, GRID_SIZE } from './snakeEngine';
 import './SnakeGame.css';
 
-const GRID_SIZE = 20;
-const INITIAL_SNAKE = [{ x: 10, y: 10 }];
-const INITIAL_DIRECTION = { x: 0, y: -1 };
-const INITIAL_FOOD = { x: 15, y: 15 };
+const TICK_MS = 150;
+const HIGH_SCORE_KEY = 'snakeHighScore';
+
+const WASD = { w: 'up', a: 'left', s: 'down', d: 'right' };
+const ARROWS = { arrowup: 'up', arrowleft: 'left', arrowdown: 'down', arrowright: 'right' };
+
+const initGame = () => createGame(Number(localStorage.getItem(HIGH_SCORE_KEY)) || 0);
+
+const ControlPad = ({ player, labels, onTurn }) => {
+    // pointerdown instead of click, so both players can press at the same time on a touch screen
+    const button = (name) => (
+        <button
+            type="button"
+            className={`ctrl-btn ${name}`}
+            aria-label={`Player ${player + 1} ${name}`}
+            onPointerDown={() => onTurn(player, name)}
+        >
+            {labels[name]}
+        </button>
+    );
+    return (
+        <div className={`mobile-controls p${player + 1}`}>
+            {button('up')}
+            <div className="row">
+                {button('left')}
+                {button('right')}
+            </div>
+            {button('down')}
+        </div>
+    );
+};
+
+const Stat = ({ label, value, className = '' }) => (
+    <div className={`stat-item ${className}`}>
+        <span className="label">{label}</span>
+        <span className="value">{value}</span>
+    </div>
+);
 
 const SnakeGame = () => {
-    const [snake, setSnake] = useState(INITIAL_SNAKE);
-    const [direction, setDirection] = useState(INITIAL_DIRECTION);
-    const [food, setFood] = useState(INITIAL_FOOD);
-    const [score, setScore] = useState(0);
-    const [highScore, setHighScore] = useState(localStorage.getItem('snakeHighScore') || 0);
-    const [gameOver, setGameOver] = useState(false);
-    const [gameStarted, setGameStarted] = useState(false);
-    const gameLoopRef = useRef();
+    const [game, dispatch] = useReducer(gameReducer, undefined, initGame);
+    const { snakes, food, players, status, winner, wins, highScore } = game;
+    const playing = status === 'playing';
+    const twoPlayer = players === 2;
 
-    const generateFood = useCallback(() => {
-        let newFood;
-        while (true) {
-            newFood = {
-                x: Math.floor(Math.random() * GRID_SIZE),
-                y: Math.floor(Math.random() * GRID_SIZE)
-            };
-            const onSnake = snake.some(segment => segment.x === newFood.x && segment.y === newFood.y);
-            if (!onSnake) break;
-        }
-        return newFood;
-    }, [snake]);
-
-    const moveSnake = useCallback(() => {
-        if (gameOver || !gameStarted) return;
-
-        setSnake(prevSnake => {
-            const head = prevSnake[0];
-            const newHead = {
-                x: (head.x + direction.x + GRID_SIZE) % GRID_SIZE,
-                y: (head.y + direction.y + GRID_SIZE) % GRID_SIZE
-            };
-
-            // Check collision with self
-            if (prevSnake.some(segment => segment.x === newHead.x && segment.y === newHead.y)) {
-                setGameOver(true);
-                return prevSnake;
-            }
-
-            const newSnake = [newHead, ...prevSnake];
-
-            // Check food collision
-            if (newHead.x === food.x && newHead.y === food.y) {
-                setScore(s => {
-                    const newScore = s + 10;
-                    if (newScore > highScore) {
-                        setHighScore(newScore);
-                        localStorage.setItem('snakeHighScore', newScore);
-                    }
-                    return newScore;
-                });
-                setFood(generateFood());
-            } else {
-                newSnake.pop();
-            }
-
-            return newSnake;
-        });
-    }, [direction, food, gameOver, gameStarted, generateFood, highScore]);
+    const start = (count) => dispatch({ type: 'start', players: count });
+    const onTurn = (player, name) => dispatch({ type: 'turn', player, dir: DIRECTIONS[name] });
 
     useEffect(() => {
-        const handleKeyDown = (e) => {
-            const key = e.key;
-            if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','W','A','S','D'].includes(key)) {
-                e.preventDefault();
-            }
-            switch (key) {
-                case 'w': case 'W': case 'ArrowUp': if (direction.y === 0) setDirection({ x: 0, y: -1 }); break;
-                case 's': case 'S': case 'ArrowDown': if (direction.y === 0) setDirection({ x: 0, y: 1 }); break;
-                case 'a': case 'A': case 'ArrowLeft': if (direction.x === 0) setDirection({ x: -1, y: 0 }); break;
-                case 'd': case 'D': case 'ArrowRight': if (direction.x === 0) setDirection({ x: 1, y: 0 }); break;
-                default: break;
-            }
-        };
+        if (!playing) return;
+        const id = setInterval(() => dispatch({ type: 'tick', random: Math.random() }), TICK_MS);
+        return () => clearInterval(id);
+    }, [playing]);
 
+    useEffect(() => {
+        if (!playing) return;
+        const handleKeyDown = (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            const key = e.key.toLowerCase();
+            const name = WASD[key] ?? ARROWS[key];
+            if (!name) return;
+            e.preventDefault();
+            // Solo: both key sets steer the one snake. Two players: the arrows belong to player 2.
+            const player = twoPlayer && ARROWS[key] ? 1 : 0;
+            dispatch({ type: 'turn', player, dir: DIRECTIONS[name] });
+        };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [direction]);
+    }, [playing, twoPlayer]);
 
     useEffect(() => {
-        if (gameStarted && !gameOver) {
-            gameLoopRef.current = setInterval(moveSnake, 150);
-        } else {
-            clearInterval(gameLoopRef.current);
-        }
-        return () => clearInterval(gameLoopRef.current);
-    }, [gameStarted, gameOver, moveSnake]);
+        if (highScore > 0) localStorage.setItem(HIGH_SCORE_KEY, highScore);
+    }, [highScore]);
 
-    const startGame = () => {
-        setSnake(INITIAL_SNAKE);
-        setDirection(INITIAL_DIRECTION);
-        setFood(INITIAL_FOOD);
-        setScore(0);
-        setGameOver(false);
-        setGameStarted(true);
-    };
+    const cells = new Map();
+    if (food) cells.set(food.y * GRID_SIZE + food.x, 'food');
+    snakes.forEach((snake, i) => {
+        // Draw tail to head so the head always ends up on top
+        for (let n = snake.body.length - 1; n >= 0; n--) {
+            const { x, y } = snake.body[n];
+            cells.set(y * GRID_SIZE + x, `snake p${i + 1} ${n === 0 ? 'head' : ''} ${snake.crashed ? 'crashed' : ''}`);
+        }
+    });
+
+    let resultText = 'System Failure';
+    let resultClass = '';
+    if (twoPlayer) {
+        resultText = winner === null ? "It's a Draw" : `Player ${winner + 1} Wins`;
+        resultClass = winner === null ? 'draw' : `p${winner + 1}`;
+    }
 
     return (
         <div className="snake-page-container">
@@ -113,56 +103,58 @@ const SnakeGame = () => {
             <div className="snake-game-card">
                 <div className="snake-game-container">
                     <div className="game-stats">
-                        <div className="stat-item">
-                            <span className="label">Score</span>
-                            <span className="value">{score}</span>
-                        </div>
-                        <div className="stat-item">
-                            <span className="label">High</span>
-                            <span className="value">{highScore}</span>
-                        </div>
+                        {twoPlayer ? (
+                            <>
+                                <Stat label="Player 1" value={snakes[0].score} className="p1" />
+                                <Stat label="Wins" value={`${wins[0]} - ${wins[1]}`} />
+                                <Stat label="Player 2" value={snakes[1].score} className="p2" />
+                            </>
+                        ) : (
+                            <>
+                                <Stat label="Score" value={snakes[0].score} />
+                                <Stat label="High" value={highScore} />
+                            </>
+                        )}
                     </div>
-                    
+
                     <div className="game-viewport">
                         <div className="game-grid">
-                            {Array.from({ length: GRID_SIZE * GRID_SIZE }).map((_, i) => {
-                                const x = i % GRID_SIZE;
-                                const y = Math.floor(i / GRID_SIZE);
-                                const isSnake = snake.some(s => s.x === x && s.y === y);
-                                const isHead = snake[0].x === x && snake[0].y === y;
-                                const isFood = food.x === x && food.y === y;
-
-                                return (
-                                    <div 
-                                        key={i} 
-                                        className={`grid-cell ${isSnake ? 'snake' : ''} ${isHead ? 'head' : ''} ${isFood ? 'food' : ''}`}
-                                    />
-                                );
-                            })}
+                            {Array.from({ length: GRID_SIZE * GRID_SIZE }, (_, i) => (
+                                <div key={i} className={`grid-cell ${cells.get(i) ?? ''}`} />
+                            ))}
                         </div>
 
-                        {!gameStarted && !gameOver && (
+                        {status === 'menu' && (
                             <div className="game-overlay">
-                                <button onClick={startGame} className="btn-game">Start Game</button>
-                                <div className="wasd-hint">Use <strong>W A S D</strong> to navigate</div>
+                                <button type="button" onClick={() => start(1)} className="btn-game">1 Player</button>
+                                <button type="button" onClick={() => start(2)} className="btn-game">2 Players</button>
+                                <div className="wasd-hint">
+                                    <div><strong className="p1">Player 1</strong> W A S D</div>
+                                    <div><strong className="p2">Player 2</strong> Arrow keys</div>
+                                </div>
                             </div>
                         )}
 
-                        {gameOver && (
-                            <div className="game-overlay">
-                                <div className="game-over-text">System Failure</div>
-                                <button onClick={startGame} className="btn-game">Retry</button>
+                        {status === 'over' && (
+                            <div className="game-overlay" role="status">
+                                <div className={`game-over-text ${resultClass}`}>{resultText}</div>
+                                <button type="button" onClick={() => start(players)} className="btn-game">
+                                    {twoPlayer ? 'Rematch' : 'Retry'}
+                                </button>
+                                <button type="button" onClick={() => dispatch({ type: 'menu' })} className="btn-game secondary">
+                                    Change Mode
+                                </button>
                             </div>
                         )}
                     </div>
 
-                    <div className="mobile-controls">
-                        <button onClick={() => direction.y === 0 && setDirection({ x: 0, y: -1 })} className="ctrl-btn up">W</button>
-                        <div className="row">
-                            <button onClick={() => direction.x === 0 && setDirection({ x: -1, y: 0 })} className="ctrl-btn left">A</button>
-                            <button onClick={() => direction.x === 0 && setDirection({ x: 1, y: 0 })} className="ctrl-btn right">D</button>
-                        </div>
-                        <button onClick={() => direction.y === 0 && setDirection({ x: 0, y: 1 })} className="ctrl-btn down">S</button>
+                    {twoPlayer && <p className="game-rule">Make the other snake crash first. Walls wrap around.</p>}
+
+                    <div className={`control-pads ${twoPlayer ? 'two-player' : ''}`}>
+                        <ControlPad player={0} labels={{ up: 'W', left: 'A', right: 'D', down: 'S' }} onTurn={onTurn} />
+                        {twoPlayer && (
+                            <ControlPad player={1} labels={{ up: '↑', left: '←', right: '→', down: '↓' }} onTurn={onTurn} />
+                        )}
                     </div>
                 </div>
             </div>
