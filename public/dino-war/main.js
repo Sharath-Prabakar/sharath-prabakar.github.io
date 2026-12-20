@@ -147,6 +147,7 @@
   const GAME_OVER = 0x12;
   let lastState = -1;
   function wakeAtGameOver() {
+    if (!game) return;
     const state = game.cpu.r32(STATE);
     if (state === GAME_OVER && lastState !== GAME_OVER) callBoard('/leaderboard').catch(e => console.warn(e.message));
     lastState = state;
@@ -215,6 +216,7 @@
     if (!game) return;
     try {
       game.tick();
+      if (!game) return;   // the game quit during this frame (menu QUIT or the exit prompt)
       if (BOARD) { wakeAtGameOver(); handOverBoard(); }
       typeNext(t);
       showNameBox();
@@ -299,30 +301,43 @@
   useTouch(touch.matches);
   touch.addEventListener('change', e => useTouch(e.matches));
 
-  // Arrow pad: one area, the direction from its centre picks the arrow, so a thumb can slide.
-  const pad = $('dpad');
+  // Joystick: the knob follows the thumb (up to the edge of the base) and the direction it leans
+  // most picks the arrow. Back near the centre, or on release, nothing is held.
+  const stick = $('stick'), knob = $('knob');
   let arrow = null;
   function aim(e) {
-    const r = pad.getBoundingClientRect();
-    const x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
-    const next = Math.hypot(x, y) < r.width * 0.12 ? null
+    const r = stick.getBoundingClientRect(), reach = r.width / 2 - 20;
+    let x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+    const far = Math.hypot(x, y);
+    if (far > reach) { x *= reach / far; y *= reach / far; }
+    knob.style.transform = `translate(${x}px, ${y}px)`;
+    const next = far < r.width * 0.12 ? null
       : Math.abs(x) > Math.abs(y) ? (x < 0 ? 'ArrowLeft' : 'ArrowRight') : (y < 0 ? 'ArrowUp' : 'ArrowDown');
     if (next === arrow) return;
     if (arrow) press(arrow, false);
     if (next) press(next, true);
     arrow = next;
-    pad.dataset.dir = next || '';
+    stick.dataset.dir = next || '';
+  }
+  function letGo() {
+    if (arrow) press(arrow, false);
+    arrow = null;
+    stick.dataset.dir = '';
+    stick.classList.remove('held');
+    knob.style.transform = '';
   }
   const capture = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } };
-  pad.addEventListener('pointerdown', e => { e.preventDefault(); capture(pad, e); aim(e); });
-  pad.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') aim(e); });
-  for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    pad.addEventListener(end, () => { if (arrow) press(arrow, false); arrow = null; pad.dataset.dir = ''; });
-  }
+  stick.addEventListener('pointerdown', e => { e.preventDefault(); capture(stick, e); stick.classList.add('held'); aim(e); });
+  stick.addEventListener('pointermove', e => { if (stick.classList.contains('held')) aim(e); });
+  for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(end, letGo);
   const push = $('push');
   push.addEventListener('pointerdown', e => { e.preventDefault(); capture(push, e); press('Space', true); });
   for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) push.addEventListener(end, () => press('Space', false));
-  for (const el of [pad, push]) el.addEventListener('contextmenu', e => e.preventDefault());
+  // Long press: no context menu or text selection on phones (the name box still works normally).
+  const typingName = e => e.target && e.target.closest && e.target.closest('#name');
+  for (const type of ['contextmenu', 'selectstart']) {
+    document.addEventListener(type, e => { if (touch.matches && !typingName(e)) e.preventDefault(); });
+  }
 
   // Name entry after a game over: phones have no keys, so a text box types the letters for them.
   const NAME_ENTRY = 0x3d, STATE_ADDRESS = 0x41d6a0;
