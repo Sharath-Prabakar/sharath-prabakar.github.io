@@ -1,5 +1,5 @@
 'use strict';
-/* Browser side of the port: screen, sound, keyboard, mouse, gamepads, saved scores. */
+/* Browser side of the port: screen, sound, keyboard, mouse, touch, gamepads, saved scores. */
 /* global DINO_ASSETS, createGame, DinoWar */
 (() => {
   const $ = id => document.getElementById(id);
@@ -142,6 +142,15 @@
       send(row);
     }
   }
+  // Cloud servers sleep when idle. When the last life is lost, ask for the tables so the server is
+  // awake by the time the player has typed a name (the answer is used back at the menu).
+  const GAME_OVER = 0x12;
+  let lastState = -1;
+  function wakeAtGameOver() {
+    const state = game.cpu.r32(STATE);
+    if (state === GAME_OVER && lastState !== GAME_OVER) callBoard('/leaderboard').catch(e => console.warn(e.message));
+    lastState = state;
+  }
   if (BOARD) {
     (async () => {
       for (const row of pending()) await send(row);
@@ -206,7 +215,9 @@
     if (!game) return;
     try {
       game.tick();
-      if (BOARD) handOverBoard();
+      if (BOARD) { wakeAtGameOver(); handOverBoard(); }
+      typeNext(t);
+      showNameBox();
     } catch (e) {
       console.error(e);
       game = null;
@@ -227,17 +238,19 @@
   [['QWERTYUIOP', 0x10], ['ASDFGHJKL', 0x1e], ['ZXCVBNM', 0x2c]].forEach(([row, first]) =>
     row.split('').forEach((c, i) => { KEYS['Key' + c] = [first + i, c.charCodeAt(0)]; }));
   const held = new Set();
+  function press(code, down) {
+    if (!game || !KEYS[code] || held.has(code) === down) return;
+    if (down) held.add(code); else held.delete(code);
+    game.key(down, ...KEYS[code]);
+  }
 
   addEventListener('keydown', e => {
-    const key = KEYS[e.code];
-    if (!game || !key || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (!game || !KEYS[e.code] || e.ctrlKey || e.altKey || e.metaKey || e.target === $('name-input')) return;
     e.preventDefault();
-    if (e.repeat) return;
-    held.add(e.code);
-    game.key(true, ...key);
+    if (!e.repeat) press(e.code, true);
   });
   addEventListener('keyup', e => {
-    if (held.delete(e.code) && game) { e.preventDefault(); game.key(false, ...KEYS[e.code]); }
+    if (held.has(e.code)) { e.preventDefault(); press(e.code, false); }
   });
   function releaseKeys() {
     for (const code of held) if (game) game.key(false, ...KEYS[code]);
@@ -273,8 +286,77 @@
     e.currentTarget.setAttribute('aria-pressed', muted);
     e.currentTarget.blur();     // so Space goes to the game, not the button
   });
+  // Whole play area (screen and touch controls); iPhone Safari can't make a page element fullscreen.
+  if (!document.fullscreenEnabled) $('full').hidden = true;
   $('full').addEventListener('click', e => {
     e.currentTarget.blur();
-    if (document.fullscreenElement) document.exitFullscreen(); else $('stage').requestFullscreen();
+    if (document.fullscreenElement) document.exitFullscreen(); else $('play').requestFullscreen().catch(() => {});
+  });
+
+  // ---------------------------------------------------------------- touch controls (phones, tablets)
+  const touch = matchMedia('(pointer: coarse)');
+  const useTouch = on => document.documentElement.classList.toggle('touch', on);
+  useTouch(touch.matches);
+  touch.addEventListener('change', e => useTouch(e.matches));
+
+  // Arrow pad: one area, the direction from its centre picks the arrow, so a thumb can slide.
+  const pad = $('dpad');
+  let arrow = null;
+  function aim(e) {
+    const r = pad.getBoundingClientRect();
+    const x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+    const next = Math.hypot(x, y) < r.width * 0.12 ? null
+      : Math.abs(x) > Math.abs(y) ? (x < 0 ? 'ArrowLeft' : 'ArrowRight') : (y < 0 ? 'ArrowUp' : 'ArrowDown');
+    if (next === arrow) return;
+    if (arrow) press(arrow, false);
+    if (next) press(next, true);
+    arrow = next;
+    pad.dataset.dir = next || '';
+  }
+  const capture = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } };
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); capture(pad, e); aim(e); });
+  pad.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') aim(e); });
+  for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    pad.addEventListener(end, () => { if (arrow) press(arrow, false); arrow = null; pad.dataset.dir = ''; });
+  }
+  const push = $('push');
+  push.addEventListener('pointerdown', e => { e.preventDefault(); capture(push, e); press('Space', true); });
+  for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) push.addEventListener(end, () => press('Space', false));
+  for (const el of [pad, push]) el.addEventListener('contextmenu', e => e.preventDefault());
+
+  // Name entry after a game over: phones have no keys, so a text box types the letters for them.
+  const NAME_ENTRY = 0x3d, STATE_ADDRESS = 0x41d6a0;
+  const nameBox = $('name'), nameInput = $('name-input');
+  const typing = [];
+  let typed = '', keyUp = null, lastKey = 0;
+  function typeNext(t) {             // one key per couple of frames, like a person typing
+    if (keyUp) { press(keyUp, false); keyUp = null; lastKey = t; return; }
+    if (!typing.length || t - lastKey < 50) return;
+    keyUp = typing.shift();
+    press(keyUp, true);
+  }
+  const keyFor = c => c === '.' ? 'Period' : c === '-' ? 'Minus' : /[0-9]/.test(c) ? 'Digit' + c : 'Key' + c;
+  function showNameBox() {
+    const show = document.documentElement.classList.contains('touch') && game && game.cpu.r32(STATE_ADDRESS) === NAME_ENTRY;
+    if (show === !nameBox.hidden) return;
+    nameBox.hidden = !show;
+    if (!show) { nameInput.blur(); return; }
+    nameInput.value = typed = '';
+  }
+  nameInput.addEventListener('input', () => {
+    const name = nameInput.value.toUpperCase().replace(/[^A-Z0-9.\-]/g, '').slice(0, 7);
+    nameInput.value = name;
+    let same = 0;
+    while (same < typed.length && same < name.length && typed[same] === name[same]) same++;
+    for (let i = same; i < typed.length; i++) typing.push('Backspace');
+    for (const c of name.slice(same)) typing.push(keyFor(c));
+    typed = name;
+  });
+  nameBox.addEventListener('submit', e => {
+    e.preventDefault();
+    typing.push('Enter');
+    // The game may ask again straight away (HI-STAGE, then HI-SCORE): start that one empty.
+    nameInput.value = typed = '';
+    nameInput.blur();
   });
 })();

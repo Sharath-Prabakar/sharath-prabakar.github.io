@@ -10700,7 +10700,7 @@ function mainStateMachine(pc) {
       t = ebp; esp = esp - 4 | 0; w32(esp, t);
       t = ebp; esp = esp - 4 | 0; w32(esp, t);
       t = 2; esp = esp - 4 | 0; w32(esp, t);
-      esp = esp - 4 | 0; w32(esp, 0x40736a); { EAX = eax; ECX = ecx; EDX = edx; EBX = ebx; ESP = esp; EBP = ebp; ESI = esi; EDI = edi; DF = df; return 0x409cc0; } // hiscoreByStage
+      { pc = 117; continue; }
     case 92: // 0x40736a
       t = esp; u = 0x14; v = (t + u) | 0; esp = v;
     case 93: // 0x40736d
@@ -10807,6 +10807,16 @@ function mainStateMachine(pc) {
       t = r32(esp); esp = esp + 4 | 0; esi = t;
       t = r32(esp); esp = esp + 4 | 0; ebp = t;
       t = r32(esp); esp = esp + 4 | 0; { EAX = eax; ECX = ecx; EDX = edx; EBX = ebx; ESP = esp; EBP = ebp; ESI = esi; EDI = edi; DF = df; return t; }
+    case 117: // 0x416a50
+      esp = esp - 4 | 0; w32(esp, 0x416a55); { EAX = eax; ECX = ecx; EDX = edx; EBX = ebx; ESP = esp; EBP = ebp; ESI = esi; EDI = edi; DF = df; return 0x409cc0; } // hiscoreByStage
+    case 118: // 0x416a55
+      t = eax; u = 2; v = (t - u) | 0; fr = v;
+      if (fr !== 0) { pc = 120; continue; }
+    case 119: // 0x416a5a
+      w32(0x41d6a0, 0x1e);
+      eax = 0;
+    case 120: // 0x416a66
+      { pc = 92; continue; }
   }
 }
 
@@ -11712,36 +11722,35 @@ function menuInput(pc) {
       t = (ebx ^ edx); ebx = t;
       t = (ebx & eax); ebx = t;
       t = ((ebx & 255) & 8) << 24 >> 24; fr = t;
-      if (fr === 0) { pc = 7; continue; }
-    case 4: // 0x407cf4
-      t = ecx; fr = t;
       if (fr === 0) { pc = 6; continue; }
-    case 5: // 0x407cf8
+    case 4: // 0x407cf4
       t = ecx; v = (t - 1) | 0; ecx = v;
-      { pc = 7; continue; }
-    case 6: // 0x407cfb
+      t = ecx; u = 1; v = (t - u) | 0; fa = t; fb = u;
+      if (fa > fb) { pc = 6; continue; }
+    case 5: // 0x407cfa
       ecx = 4;
-    case 7: // 0x407d00
+      
+    case 6: // 0x407d00
       t = ((ebx & 255) & 4) << 24 >> 24; fr = t;
-      if (fr === 0) { pc = 10; continue; }
-    case 8: // 0x407d05
+      if (fr === 0) { pc = 9; continue; }
+    case 7: // 0x407d05
       t = ecx; v = (t + 1) | 0; ecx = v;
       t = ecx; u = 4; v = (t - u) | 0; fa = t; fb = u;
-      if (fa <= fb) { pc = 10; continue; }
-    case 9: // 0x407d0b
-      ecx = 0;
-    case 10: // 0x407d0d
+      if (fa <= fb) { pc = 9; continue; }
+    case 8: // 0x407d0b
+      ecx = ecx & -0x100 | 2 & 255;
+    case 9: // 0x407d0d
       esi = r32(0x41eea0);
       t = esi; u = 0xe6; v = (t - u) | 0; fa = t; fb = u;
-      if (fa <= fb) { pc = 26; continue; }
-    case 11: // 0x407d1f
+      if (fa <= fb) { pc = 25; continue; }
+    case 10: // 0x407d1f
       t = esi; u = 0x186; v = (t - u) | 0; fa = t; fb = u;
-      if (fa >= fb) { pc = 26; continue; }
-    case 12: // 0x407d27
+      if (fa >= fb) { pc = 25; continue; }
+    case 11: // 0x407d27
       eax = r32(0x41eeac);
       t = eax; fr = t;
-      if (fr === 0) { pc = 26; continue; }
-    case 13: // 0x407d30
+      if (fr === 0) { pc = 25; continue; }
+    case 12: // 0x407d30
       eax = r32(0x41dd6c);
       edx = eax >> 31;
       t = eax; u = edx; v = (t - u) | 0; eax = v;
@@ -11749,59 +11758,59 @@ function menuInput(pc) {
       t = eax; v = (t >> 1) | 0; eax = v;
       t = eax; u = edx; v = (t + u) | 0; eax = v;
       t = eax; u = 0x118; v = (t - u) | 0; fa = t; fb = u;
-      if (fa <= fb) { pc = 26; continue; }
-    case 14: // 0x407d49
+      if (fa <= fb) { pc = 25; continue; }
+    case 13: // 0x407d49
       t = eax; u = 0x1cc; v = (t - u) | 0; fa = t; fb = u;
-      if (fa >= fb) { pc = 26; continue; }
-    case 15: // 0x407d50
+      if (fa >= fb) { pc = 25; continue; }
+    case 14: // 0x407d50
       t = esi; u = r32(0x41dd88); v = (t - u) | 0; fr = v;
       edi = 1;
-      if (fr !== 0) { pc = 18; continue; }
-    case 16: // 0x407d5d
+      if (fr !== 0) { pc = 17; continue; }
+    case 15: // 0x407d5d
       t = edx; u = r32(0x41dd8c); v = (t - u) | 0; fr = v;
-      if (fr !== 0) { pc = 18; continue; }
-    case 17: // 0x407d65
+      if (fr !== 0) { pc = 17; continue; }
+    case 16: // 0x407d65
       t = (r8(0x41eea8) & 1) << 24 >> 24; fr = t;
-      if (fr === 0) { pc = 26; continue; }
-    case 18: // 0x407d6e
+      if (fr === 0) { pc = 25; continue; }
+    case 17: // 0x407d6e
       t = eax; u = 0x12c; v = (t - u) | 0; fa = t; fb = u;
       ecx = 4;
-      if (fa >= fb) { pc = 20; continue; }
-    case 19: // 0x407d7a
-      ecx = 0;
-      { pc = 26; continue; }
-    case 20: // 0x407d7e
+      if (fa >= fb) { pc = 19; continue; }
+    case 18: // 0x407d7a
+      ecx = ecx & -0x100 | 2 & 255;
+      { pc = 25; continue; }
+    case 19: // 0x407d7e
       t = eax; u = 0x154; v = (t - u) | 0; fa = t; fb = u;
-      if (fa >= fb) { pc = 22; continue; }
-    case 21: // 0x407d85
-      ecx = 1;
-      { pc = 26; continue; }
-    case 22: // 0x407d8c
-      t = eax; u = 0x17a; v = (t - u) | 0; fa = t; fb = u;
-      if (fa >= fb) { pc = 24; continue; }
-    case 23: // 0x407d93
+      if (fa >= fb) { pc = 21; continue; }
+    case 20: // 0x407d85
       ecx = 2;
-      { pc = 26; continue; }
-    case 24: // 0x407d9a
+      { pc = 25; continue; }
+    case 21: // 0x407d8c
+      t = eax; u = 0x17a; v = (t - u) | 0; fa = t; fb = u;
+      if (fa >= fb) { pc = 23; continue; }
+    case 22: // 0x407d93
+      ecx = 2;
+      { pc = 25; continue; }
+    case 23: // 0x407d9a
       t = eax; u = 0x1a4; v = (t - u) | 0; fa = t; fb = u;
-      if (fa >= fb) { pc = 26; continue; }
-    case 25: // 0x407da1
+      if (fa >= fb) { pc = 25; continue; }
+    case 24: // 0x407da1
       ecx = 3;
-    case 26: // 0x407da6
+    case 25: // 0x407da6
       t = ((ebx & 255) & 0x10) << 24 >> 24; fr = t;
-      if (fr !== 0) { pc = 29; continue; }
-    case 27: // 0x407dab
+      if (fr !== 0) { pc = 28; continue; }
+    case 26: // 0x407dab
       t = edi; fr = t;
-      if (fr === 0) { pc = 36; continue; }
-    case 28: // 0x407daf
+      if (fr === 0) { pc = 33; continue; }
+    case 27: // 0x407daf
       t = (r8(0x41eea8) & 1) << 24 >> 24; fr = t;
-      if (fr === 0) { pc = 36; continue; }
-    case 29: // 0x407db8
+      if (fr === 0) { pc = 33; continue; }
+    case 28: // 0x407db8
       t = ecx; u = 4; v = (t - u) | 0; cf = (t >>> 0) < (u >>> 0) ? 1 : 0; fr = v;
-      if ((!cf && fr !== 0)) { pc = 36; continue; }
-    case 30: // 0x407dbd
+      if ((!cf && fr !== 0)) { pc = 33; continue; }
+    case 29: // 0x407dbd
       t = r32(((ecx << 2) + 0x407e14 | 0)); { EAX = eax; ECX = ecx; EDX = edx; EBX = ebx; ESP = esp; EBP = ebp; ESI = esi; EDI = edi; DF = df; return t; }
-    case 31: // 0x407dc4
+    case 30: // 0x407dc4
       eax = r32((esp + 0x14 | 0));
       w32(eax, 0xa);
       eax = ecx;
@@ -11809,23 +11818,7 @@ function menuInput(pc) {
       t = r32(esp); esp = esp + 4 | 0; esi = t;
       t = r32(esp); esp = esp + 4 | 0; ebx = t;
       t = r32(esp); esp = esp + 4 | 0; { EAX = eax; ECX = ecx; EDX = edx; EBX = ebx; ESP = esp; EBP = ebp; ESI = esi; EDI = edi; DF = df; return t; }
-    case 32: // 0x407dd4
-      edx = r32((esp + 0x14 | 0));
-      eax = ecx;
-      w32(edx, 0x14);
-      t = r32(esp); esp = esp + 4 | 0; edi = t;
-      t = r32(esp); esp = esp + 4 | 0; esi = t;
-      t = r32(esp); esp = esp + 4 | 0; ebx = t;
-      t = r32(esp); esp = esp + 4 | 0; { EAX = eax; ECX = ecx; EDX = edx; EBX = ebx; ESP = esp; EBP = ebp; ESI = esi; EDI = edi; DF = df; return t; }
-    case 33: // 0x407de4
-      eax = r32((esp + 0x14 | 0));
-      w32(eax, 0x1e);
-      eax = ecx;
-      t = r32(esp); esp = esp + 4 | 0; edi = t;
-      t = r32(esp); esp = esp + 4 | 0; esi = t;
-      t = r32(esp); esp = esp + 4 | 0; ebx = t;
-      t = r32(esp); esp = esp + 4 | 0; { EAX = eax; ECX = ecx; EDX = edx; EBX = ebx; ESP = esp; EBP = ebp; ESI = esi; EDI = edi; DF = df; return t; }
-    case 34: // 0x407df4
+    case 31: // 0x407df4
       edx = r32((esp + 0x14 | 0));
       eax = ecx;
       w32(edx, 0x28);
@@ -11833,10 +11826,10 @@ function menuInput(pc) {
       t = r32(esp); esp = esp + 4 | 0; esi = t;
       t = r32(esp); esp = esp + 4 | 0; ebx = t;
       t = r32(esp); esp = esp + 4 | 0; { EAX = eax; ECX = ecx; EDX = edx; EBX = ebx; ESP = esp; EBP = ebp; ESI = esi; EDI = edi; DF = df; return t; }
-    case 35: // 0x407e04
+    case 32: // 0x407e04
       eax = r32((esp + 0x14 | 0));
       w32(eax, 0x63);
-    case 36: // 0x407e0e
+    case 33: // 0x407e0e
       t = r32(esp); esp = esp + 4 | 0; edi = t;
       t = r32(esp); esp = esp + 4 | 0; esi = t;
       eax = ecx;
@@ -36224,7 +36217,6 @@ const entries = [
   [0x40732f, mainStateMachine, 86],
   [0x407357, mainStateMachine, 90],
   [0x40735e, mainStateMachine, 91],
-  [0x40736a, mainStateMachine, 92],
   [0x407392, mainStateMachine, 98],
   [0x4073a2, mainStateMachine, 100],
   [0x4073a9, mainStateMachine, 101],
@@ -36238,6 +36230,7 @@ const entries = [
   [0x40742a, mainStateMachine, 114],
   [0x407443, mainStateMachine, 115],
   [0x407456, mainStateMachine, 116],
+  [0x416a55, mainStateMachine, 118],
   [0x407550, cdTrackCount, 0],
   [0x407568, cdTrackCount, 1],
   [0x407572, cdTrackCount, 2],
@@ -36295,11 +36288,9 @@ const entries = [
   [0x407c88, menuDrawMouseTrail, 18],
   [0x407cb0, menuInput, 0],
   [0x407cda, menuInput, 3],
-  [0x407dc4, menuInput, 31],
-  [0x407dd4, menuInput, 32],
-  [0x407de4, menuInput, 33],
-  [0x407df4, menuInput, 34],
-  [0x407e04, menuInput, 35],
+  [0x407dc4, menuInput, 30],
+  [0x407df4, menuInput, 31],
+  [0x407e04, menuInput, 32],
   [0x407e30, menuFrame, 0],
   [0x407e79, menuFrame, 1],
   [0x407e98, menuFrame, 2],
